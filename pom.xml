@@ -178,6 +178,12 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- The Copilot overlay of development mode intercepts clicks on elements at the bottom of the page. -->
+                        <vaadin.copilot.enable>false</vaadin.copilot.enable>
+                    </systemPropertyVariables>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>
