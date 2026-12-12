@@ -1,0 +1,39 @@
+# Version control and CI
+.git
+.gitignore
+.github
+
+# IDE and agent folders
+.idea
+.vscode
+.claude
+.cursor
+.gemini
+
+# Build outputs and generated Vaadin frontend files
+target/
+node_modules/
+node/
+frontend/generated/
+src/main/frontend/generated/
+vite.generated.ts
+vite.config.ts
+package.json
+package-lock.json
+tsconfig.json
+types.d.ts
+
+# Documentation and container definitions
+docs/
+*.md
+Dockerfile
+.dockerignore
+
+# Secrets, local env, and logs
+.env
+.env.*
+compose.yaml
+docker-compose*.yml
+*.log
+hs_err_pid*
+replay_pid*

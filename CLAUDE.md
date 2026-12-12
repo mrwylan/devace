@@ -42,7 +42,7 @@ older version. Changing any of them requires a new accepted ADR (see §2.4) and 
 | Persistence | **PostgreSQL** (runtime and dev), schema managed by **Flyway** migrations under `src/main/resources/db/migration` | H2 or any in-memory DB for tests; `ddl-auto=update|create` in any profile; hand-edited schema |
 | Data access | **jOOQ** for all queries, with Java classes generated from the Flyway-migrated schema (`jooq-codegen-maven`) | Spring Data JPA, Hibernate, Spring Data repositories; raw SQL strings in application code where the jOOQ DSL can express the query |
 | LLM access | **Spring AI** only, routed through **OpenRouter** as the single model gateway. Exception (ADR-004): the decision model **Jev** for the level assignment is called with `RestClient` on OpenRouter's `systemone` route | Direct provider SDKs (OpenAI, Anthropic, Google, etc.) for production calls; calling a provider (e.g. `api.typesafe.ai`) directly instead of through OpenRouter; hard-coded API keys |
-| Deployment artifact | **A container image** built with **Spring Boot buildpacks** (`spring-boot-maven-plugin`, goal `build-image`) | Shipping a bare JAR; Jib or a hand-maintained Dockerfile; any other image builder without an ADR |
+| Deployment artifact | **A multi-platform container image** (`linux/amd64` + `linux/arm64`) built via the 3-stage `Dockerfile` (`eclipse-temurin:25-jdk-alpine` + `jdeps`/`jlink` + `alpine:3.21` non-root, `-Pproduction`, ADR-007) | Shipping a bare JAR; running the container as `root`; commercial/non-OSS base images; changing the image builder without an ADR |
 | CI/CD | **GitHub Actions** (`.github/workflows/`) | Other CI systems, manual deploys from a laptop |
 | Database for tests | **Testcontainers** with a PostgreSQL image matching production major version | Embedded/in-memory databases |
 
@@ -128,8 +128,8 @@ from memory.
 
 Record every decision that changes the stack, a non-functional requirement, or a cross-cutting
 pattern with `/architecture-decision`. The ADR must link to the requirement or constraint it serves.
-Accepted ADRs override conflicting code. The persistence layer (jOOQ) and container build
-(Spring Boot buildpacks) are fixed in §1; an ADR is needed only to change them.
+Accepted ADRs override conflicting code. The persistence layer (jOOQ) is fixed in §1 and the container build
+(`Dockerfile` + `jlink` multi-arch) is governed by ADR-007; a new ADR is needed to change them.
 
 ---
 
@@ -137,19 +137,21 @@ Accepted ADRs override conflicting code. The persistence layer (jOOQ) and contai
 
 The pipeline lives in `.github/workflows/` and is the only path to a deployable artifact.
 
-Required jobs, in order:
+Required workflows and jobs:
 
-1. **verify** — on every push and pull request:
+1. **verify** (`.github/workflows/build.yml`) — on every push and pull request:
    - `./mvnw -B verify` (compiles with `release 25`, runs unit and integration tests against a
      PostgreSQL Testcontainer, runs enforcer rules and static analysis).
    - Fail on enforcer violations, failing tests, or dependency-convergence errors.
    - Upload test reports and JaCoCo coverage as artifacts.
-2. **image** — on pushes to the default branch only, after `verify` passes:
-   - Build the image with Spring Boot buildpacks, in one step with the push:
-     `./mvnw -B spring-boot:build-image -Dspring-boot.build-image.imageName=ghcr.io/<owner>/<repo>:<sha> -Dspring-boot.build-image.publish=true`
-   - Tag with the commit SHA and the version from the POM. Never publish `latest` alone.
-   - Push to GitHub Container Registry (`ghcr.io`), logging in with the built-in `GITHUB_TOKEN`
-     (`packages: write`).
+2. **build-multiarch** (`.github/workflows/build-multiarch.yml`, ADR-007) — native `linux/amd64` (`ubuntu-24.04`) and
+   `linux/arm64` (`ubuntu-24.04-arm`) matrix with per-platform GHA cache scopes (`scope=linux-amd64`,
+   `scope=linux-arm64`), no QEMU emulation:
+   - Pull requests validate the multi-platform Docker build without pushing.
+   - Pushes to `main` and `v*.*.*` semver tags push per-architecture images by digest to GitHub Container Registry
+     (`ghcr.io`) using `GITHUB_TOKEN` (`packages: write`), followed by a `merge` job using
+     `docker buildx imagetools create` to publish the combined multi-arch manifest list (commit SHA, `main`, and
+     semver tags — never `latest` alone).
 
 Pipeline rules:
 
@@ -168,7 +170,7 @@ Pipeline rules:
 - A second UI technology, or Vaadin Flow replaced by Vaadin Fusion-only or a JavaScript SPA.
 - An in-memory database in any profile, including tests.
 - Spring Data JPA or Hibernate. jOOQ is the persistence layer.
-- A container image built by Jib or a hand-written Dockerfile instead of buildpacks.
+- Running the container as `root`, omitting `-Pproduction` in the container build, using commercially restricted base images, or replacing the `Dockerfile` + `jlink` container build (ADR-007) without a superseding ADR.
 - Direct calls to a model provider's SDK bypassing OpenRouter.
 - Disabling tests, enforcer rules, NullAway, ErrorProne, or static analysis to get a build green.
 - Committing secrets, API keys, or `.env` files with real values.

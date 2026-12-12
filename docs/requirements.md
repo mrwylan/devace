@@ -43,6 +43,9 @@ Dieses Dokument beschreibt Fachinhalt. Technische Umsetzung steht in `CLAUDE.md`
 | NFR-010 | Sprache und Zugänglichkeit | Alle Oberflächen, Fragen und Hinweise sind in deutscher Sprache und erfüllen WCAG 2.1 AA. | Usability | Medium | In Progress |
 | NFR-011 | Antwortzeit Textreport | 95 % der Textreporte erscheinen innerhalb von 45 Sekunden, nachdem der Teilnehmer den Abschluss des Assessments angefordert hat; für den Textreport gilt NFR-006 nicht. | Performance | Medium | Verified |
 | NFR-012 | Wartehinweis bei KI-Anfragen | Solange das System auf eine Antwort des KI-Modells wartet, zeigt es innerhalb von 1 Sekunde nach der auslösenden Eingabe einen Wartehinweis, der nennt, worauf gewartet wird. | Usability | Medium | Verified |
+| NFR-013 | Multi-Architektur-Bereitstellung | Das deploybare Container-Image unterstützt die 64-Bit-Plattformen `linux/amd64` und `linux/arm64` über ein kombiniertes Multi-Arch-Manifest. | Portability | High | Implemented |
+| NFR-014 | Begrenzte Container-Größe | Die Laufzeitschicht des Container-Images ohne Anwendungsartefakt überschreitet je Plattform 80 MB nicht, die komprimierte Gesamtgröße des Container-Images überschreitet je Plattform 180 MB nicht, und die Anwendung startet mit einem begrenzten Standard-Heap von höchstens 192 MB (über Konfiguration anpassbar für NFR-008). | Portability | Medium | Implemented |
+| NFR-015 | Ausführung ohne Root-Rechte | Die Anwendung läuft im Container zu 100 % unter einem unprivilegierten Betriebssystem-Benutzer (nicht `root`). | Security | High | Implemented |
 
 ## Randbedingungen
 
@@ -56,3 +59,4 @@ Dieses Dokument beschreibt Fachinhalt. Technische Umsetzung steht in `CLAUDE.md`
 | C-006 | Umfang nach Alltagsrelevanz | Der Fragenkatalog nimmt Technologien und Grundlagen nach Relevanz im Alltag der Teams auf, nicht nach Eintrag in der Kompetenzmatrix. | Business | | Medium | Verified |
 | C-007 | Kompetenzmatrix bleibt Quelle | Die Kompetenzmatrix bleibt die fachliche Quelle und wird von devace nicht gepflegt. | Business | | Medium | Open |
 | C-008 | Keine Anbindung an HR-Systeme | devace wird nicht an HR-Systeme angebunden und verwaltet weder Zertifikate noch Schulungsbuchungen. | Business | | Medium | Open |
+| C-009 | Kommerziell uneingeschränkte Open-Source-Laufzeit | Basis-Image, Java-Laufzeitumgebung und Build-Werkzeuge des Container-Builds stehen unter kommerziell uneingeschränkten Open-Source-Lizenzen (GPLv2 mit Classpath Exception, MIT oder Apache-2.0). | Regulatory | Lizenzvorgabe Container-Build (GPLv2 + Classpath Exception / MIT) | High | Implemented |
