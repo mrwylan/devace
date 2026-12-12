@@ -14,7 +14,8 @@ Rollen verwalten). Die Oberfläche folgt den Figma-Mockups, die in den Use Cases
 ## Stack
 
 Java 25, Spring Boot 4.1.2, Vaadin 25 (Flow, Aura-Theme, dunkel), PostgreSQL 17 mit Flyway, jOOQ, Spring AI über
-OpenRouter, Maven (`./mvnw`). Container-Image mit Spring-Boot-Buildpacks, CI mit GitHub Actions.
+OpenRouter, Maven (`./mvnw`). Multi-Arch-Container-Image (`linux/amd64`, `linux/arm64`) über dreistufiges `Dockerfile`
+mit `jdeps`/`jlink` und `alpine:3.21` (ADR-007), CI mit GitHub Actions.
 
 ## Voraussetzungen
 
@@ -179,14 +180,17 @@ Einzelne Tests: `./mvnw -B test -Dtest='UC006*Test'`, Browser-Tests mit
 
 ## Container-Image
 
-Das Image entsteht mit den Spring-Boot-Buildpacks, nicht mit einem Dockerfile:
+Das Multi-Arch-Image (`linux/amd64` und `linux/arm64`) entsteht über das dreistufige [`Dockerfile`](Dockerfile)
+(Eclipse Temurin 25, `jdeps`/`jlink`, `alpine:3.21`, unprivilegierter Benutzer `devace`; siehe ADR-007):
 
 ```bash
-./mvnw -B -Pproduction spring-boot:build-image -DskipTests -Dspring-boot.build-image.imageName=devace:local
+docker build -t devace:local .
 ```
 
-Das Profil `production` bündelt das Vaadin-Frontend. Ohne es startet der Container im Entwicklungsmodus und bricht ab.
-Beim Start des Containers gelten dieselben Umgebungsvariablen wie oben.
+Das `Dockerfile` baut automatisch mit `-Pproduction`, damit das Vaadin-Frontend gebündelt wird. Standardmäßig startet
+die JVM mit `JAVA_OPTS="-XX:+UseSerialGC -Xms32m -Xmx192m"`; bei Bedarf (z. B. für hohe Parallelität nach NFR-008)
+lässt sich `JAVA_OPTS` beim Container-Start über `-e JAVA_OPTS=...` überschreiben. Beim Start des Containers gelten
+dieselben Umgebungsvariablen wie oben.
 
 ## Arbeiten am Projekt
 
